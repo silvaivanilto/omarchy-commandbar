@@ -1,5 +1,6 @@
 .pragma library
 .import "files.js" as Files
+.import "../lib/i18n.js" as I18n
 
 // Fuzzy-search the default browser's bookmarks and open one. CommandBar.qml
 // keeps them in ctx.bookmarks: [{ title, url, folder, profile }] and the
@@ -57,12 +58,12 @@ function shortUrl(url) {
 
 // Best score for one bookmark, 0 when a query word matches nowhere.
 function rank(b, words) {
-  var title = String(b.title || "").toLowerCase()
-  var url = shortUrl(b.url).toLowerCase()
-  var folder = String(b.folder || "").toLowerCase()
+  var title = I18n.fold(b.title || "")
+  var url = I18n.fold(shortUrl(b.url))
+  var folder = I18n.fold(b.folder || "")
   var total = 0
   for (var i = 0; i < words.length; i++) {
-    var w = words[i]
+    var w = I18n.fold(words[i])
     var best = Math.max(fuzzy(w, title), fuzzy(w, url) * 0.8, fuzzy(w, folder) * 0.5)
     if (best <= 0) return 0
     total += best
@@ -81,7 +82,7 @@ function search(q, list, limit) {
   return hits.slice(0, limit)
 }
 
-function row(hit, score, browser) {
+function row(hit, score, browser, ctx) {
   var b = hit.b
   var where = [shortUrl(b.url)]
   if (b.folder) where.push(b.folder)
@@ -91,7 +92,7 @@ function row(hit, score, browser) {
     icon: "󰃀",
     score: score,
     copy: b.url,
-    group: browser ? browser + " bookmarks" : "Bookmarks",
+    group: browser ? ctx.t("bookmarksBrowserGroup", { browser: browser }) : ctx.t("bookmarksName"),
     run: { kind: "open", target: b.url, label: "open" }
   }
 }
@@ -99,11 +100,14 @@ function row(hit, score, browser) {
 var provider = {
   id: "bookmarks",
   name: "Bookmarks",
+  nameKey: "bookmarksName",
   icon: "󰃀",
-  help: [
-    { id: "bookmarks", title: "Open a bookmark", about: "Type b and part of a bookmark's name or address. Letters can be spread out: gh iss finds GitHub Issues",
-      examples: [{ q: "b ", note: "All your browser's bookmarks" }] }
-  ],
+  help: function(ctx) {
+    return [
+      { id: "bookmarks", title: ctx.t("bookmarksHelpTitle"), about: ctx.t("bookmarksHelpAbout"),
+        examples: [{ q: "b ", note: ctx.t("bookmarksHelpNoteAll") }] }
+    ]
+  },
   match: function(query, ctx) {
     if (ctx.filesOn && Files.isPath(query)) return []
     var list = ctx.bookmarks || []
@@ -113,13 +117,13 @@ var provider = {
     if (mode) {
       var q = mode[1].trim()
       var hits = search(q, list, LIMIT)
-      return hits.map(function(h, n) { return row(h, 97 - n * 0.01, browser) })
+      return hits.map(function(h, n) { return row(h, 97 - n * 0.01, browser, ctx) })
     }
     // Mixed in with apps and the rest: only clear matches, under apps (70+).
     if (ctx.settings && ctx.settings.inGlobalSearch === false) return []
     var text = query.trim()
     if (text.length < 3 || list.length === 0) return []
     var mixed = search(text, list, MIXED_LIMIT).filter(function(h) { return h.r >= 100 })
-    return mixed.map(function(h, n) { return row(h, 60 + Math.min(h.r, 200) * 0.03 - n * 0.01, browser) })
+    return mixed.map(function(h, n) { return row(h, 60 + Math.min(h.r, 200) * 0.03 - n * 0.01, browser, ctx) })
   }
 }

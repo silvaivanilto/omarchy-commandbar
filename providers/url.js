@@ -42,17 +42,20 @@ function address(text) {
 var provider = {
   id: "url",
   name: "Web address",
+  nameKey: "urlName",
   icon: "󰖟",
-  help: [
-    { id: "url", title: "Web address", about: "Type an address and Enter opens it in your browser",
-      examples: [{ q: "example.com", note: "Opens https://example.com" },
-                 { q: "localhost:3000", note: "Opens http://localhost:3000" }] }
-  ],
-  match: function(query) {
+  help: function(ctx) {
+    return [
+      { id: "url", title: ctx.t("urlName"), about: ctx.t("urlHelpAbout"),
+        examples: [{ q: "example.com", note: ctx.t("urlHelpNoteEx") },
+                   { q: "localhost:3000", note: ctx.t("urlHelpNoteLocal") }] }
+    ]
+  },
+  match: function(query, ctx) {
     var url = address(query)
     if (!url) return []
     return [{
-      title: "Open " + url.replace(/^https?:\/\//i, ""),
+      title: ctx.t("urlOpen", { host: url.replace(/^https?:\/\//i, "") }),
       subtitle: url,
       score: 92,
       copy: url,

@@ -25,7 +25,7 @@ function settingsOf(ctx) {
 }
 
 // "Ask ChatGPT: …" rows, opened in the browser with the prompt URL-encoded.
-function chatRows(chats, prompt, score) {
+function chatRows(chats, prompt, score, ctx) {
   var out = []
   for (var i = 0; i < chats.length; i++) {
     var c = chats[i]
@@ -34,9 +34,9 @@ function chatRows(chats, prompt, score) {
     var host = url.match(/^[a-z]+:\/\/(?:www\.)?([^\/?#]+)/i)
     // Their own section and the web keywords' globe, so they read as
     // websites rather than more agents.
-    out.push({ title: "Ask " + (c.title || (host ? host[1] : "chat")) + ": " + prompt, subtitle: "Opens " + (host ? host[1] : url) + " in your browser",
+    out.push({ title: ctx.t("aiAskTarget", { name: c.title || (host ? host[1] : "chat"), prompt: prompt }), subtitle: ctx.t("aiOpensInBrowser", { host: host ? host[1] : url }),
                score: score - 0.01 * (i + 1), icon: c.icon || "󰖟", copy: prompt, actionLabel: "Open website",
-               group: "Chat websites", run: { kind: "open", target: url } })
+               group: ctx.t("aiChatWebsites"), run: { kind: "open", target: url } })
   }
   return out
 }
@@ -50,15 +50,15 @@ function cleanAgent(id) {
   return /^[a-z0-9][a-z0-9._-]{0,31}$/.test(id) ? id : ""
 }
 
-function chooseRow(score) {
-  return { title: "Choose a default agent…", subtitle: "Omarchy has no default agent yet. Opens its agent menu",
+function chooseRow(score, ctx) {
+  return { title: ctx.t("aiChooseDefault"), subtitle: ctx.t("aiNoDefaultYet"),
            score: score, icon: "󰚩", copy: "", actionLabel: "Choose",
            run: { kind: "run", target: "omarchy-agent --pick" } }
 }
 
-function askRow(agent, prompt, score) {
+function askRow(agent, prompt, score, ctx) {
   var name = agentName(agent)
-  return { title: "Ask " + name + ": " + prompt, subtitle: "Opens " + name + " in a terminal. It runs commands without asking",
+  return { title: ctx.t("aiAskTarget", { name: name, prompt: prompt }), subtitle: ctx.t("aiOpensInTerminal", { name: name }),
            score: score, icon: "󰚩", copy: prompt, actionLabel: "Ask",
            run: { kind: "agent", target: prompt } }
 }
@@ -66,24 +66,25 @@ function askRow(agent, prompt, score) {
 var provider = {
   id: "ai",
   name: "Agent",
+  nameKey: "aiName",
   icon: "󰚩",
   help: function(ctx) {
     var s = settingsOf(ctx), agent = cleanAgent(ctx.agent)
-    var name = agent ? agentName(agent) : "your default agent"
+    var name = agent ? agentName(agent) : ctx.t("aiYourDefault")
     return [{
-      id: "ai", title: "Ask your agent", icon: "󰚩",
-      about: "Opens " + name + " in a terminal with your prompt" + (s.chats.length ? ", or a chat website with Alt+2 and on" : ""),
+      id: "ai", title: ctx.t("aiHelpTitle"), icon: "󰚩",
+      about: ctx.t("aiHelpAbout", { name: name }) + (s.chats.length ? ctx.t("aiHelpAboutChats") : ""),
       examples: [
-        { q: s.keyword + " ", note: agent ? "Type a prompt after \"" + s.keyword + " \"" : "Choose an agent first with: omarchy default agent <name>" },
-        { q: s.keyword + " explain what a .desktop file is", note: "Opens " + name + " with that prompt. It runs commands without asking" }
+        { q: s.keyword + " ", note: agent ? ctx.t("aiTypePromptAfter", { kw: s.keyword }) : ctx.t("aiHelpNoteChoose") },
+        { q: s.keyword + " explain what a .desktop file is", note: ctx.t("aiHelpNoteExample", { name: name }) }
       ]
     }]
   },
   commands: function(ctx) {
     var s = settingsOf(ctx), agent = cleanAgent(ctx.agent)
-    var name = agent ? agentName(agent) : "agent"
-    return [{ title: "Ask " + name, keywords: "ai agent chat ask prompt llm " + (agent || ""),
-              text: "Keyword \"" + s.keyword + "\"", icon: "󰚩", complete: s.keyword + " " }]
+    var name = agent ? agentName(agent) : ctx.t("aiCmdAgentWord")
+    return [{ title: ctx.t("aiCmdTitle", { name: name }), keywords: ctx.t("aiCmdKw") + " " + (agent || ""),
+              text: ctx.t("commandsKeywordLabel", { kw: s.keyword }), icon: "󰚩", complete: s.keyword + " " }]
   },
   match: function(query, ctx) {
     var s = settingsOf(ctx), agent = cleanAgent(ctx.agent)
@@ -96,17 +97,17 @@ var provider = {
     var taken = (ctx.keywords || []).indexOf(s.keyword) !== -1
     if (word === s.keyword && !taken) {
       if (!rest) {
-        if (!agent) return [chooseRow(98)]
-        return [{ title: "Ask " + agentName(agent) + "…", subtitle: "Type your prompt after \"" + s.keyword + " \"",
+        if (!agent) return [chooseRow(98, ctx)]
+        return [{ title: ctx.t("aiAskEllipsis", { name: agentName(agent) }), subtitle: ctx.t("aiTypePromptAfter", { kw: s.keyword }),
                   score: 95, icon: "󰚩", copy: "" }]
       }
-      return [agent ? askRow(agent, rest, 98) : chooseRow(98)].concat(chatRows(s.chats, rest, 98))
+      return [agent ? askRow(agent, rest, 98, ctx) : chooseRow(98, ctx)].concat(chatRows(s.chats, rest, 98, ctx))
     }
 
     // A query of two words or more that nothing else answers offers the same
     // rows as the keyword. The engine drops them when anything else matches.
     if (s.fallback && agent && /\S\s+\S/.test(text)) {
-      return [askRow(agent, text.trim(), 5)].concat(chatRows(s.chats, text.trim(), 5))
+      return [askRow(agent, text.trim(), 5, ctx)].concat(chatRows(s.chats, text.trim(), 5, ctx))
         .map(function(r) { r.fallback = true; return r })
     }
     return []

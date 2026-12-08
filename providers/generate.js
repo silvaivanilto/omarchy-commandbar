@@ -222,17 +222,22 @@ function answer(title, subtitle, score) { return { title: title, subtitle: subti
 var provider = {
   id: "generate",
   name: "Generate",
+  nameKey: "genName",
   icon: "󰙴",
-  commands: [
-    { title: "Generate a UUID", keywords: "uuid guid id random generate", text: "A random version 4 UUID", complete: "uuid", select: true },
-    { title: "Hash text", keywords: "hash md5 sha1 sha256 checksum digest", text: "MD5, SHA-1 or SHA-256 of what you type", complete: "sha256 " },
-    { title: "Base64 encode or decode", keywords: "base64 b64 encode decode", text: "Type base64 and the text", complete: "base64 " },
-    { title: "URL encode or decode", keywords: "url encode decode percent escape", text: "Type urlencode or urldecode and the text", complete: "urlencode " }
-  ],
-  help: [
-    { id: "generate", title: "Generate and encode", about: "UUIDs, hashes, base64 and URL encoding, worked out offline",
-      examples: [{ q: "uuid", note: "A new random UUID every time" }, "sha256 hello", "md5 hello", "base64 hello", "base64 aGVsbG8=", "urlencode a b&c"] }
-  ],
+  commands: function(ctx) {
+    return [
+      { title: ctx.t("genCmdUuidTitle"), keywords: ctx.t("genCmdUuidKw"), text: ctx.t("genCmdUuidText"), complete: "uuid", select: true },
+      { title: ctx.t("genCmdHashTitle"), keywords: ctx.t("genCmdHashKw"), text: ctx.t("genCmdHashText"), complete: "sha256 " },
+      { title: ctx.t("genCmdB64Title"), keywords: ctx.t("genCmdB64Kw"), text: ctx.t("genCmdB64Text"), complete: "base64 " },
+      { title: ctx.t("genCmdUrlTitle"), keywords: ctx.t("genCmdUrlKw"), text: ctx.t("genCmdUrlText"), complete: "urlencode " }
+    ]
+  },
+  help: function(ctx) {
+    return [
+      { id: "generate", title: ctx.t("genHelpTitle"), about: ctx.t("genHelpAbout"),
+        examples: [{ q: "uuid", note: ctx.t("genHelpNoteUuid") }, "sha256 hello", "md5 hello", "base64 hello", "base64 aGVsbG8=", "urlencode a b&c"] }
+    ]
+  },
   match: function(query, ctx) {
     if (query !== held.query) held = { query: query, id: "" }
     var m = query.match(/^\s*([a-z0-9]+)(?:\s(.*))?$/i)
@@ -246,30 +251,30 @@ var provider = {
       // Taking it asks for the next, so typing uuid again gives a new one; the
       // help preview, which can't ask, leaves it for the real query.
       if (!held.id && ctx.uuid && ctx.requestUuid) { held.id = ctx.uuid; ctx.requestUuid() }
-      if (!held.id) return [{ title: "Generating a UUID…", subtitle: "Random UUID (version 4)", score: 40, copy: "" }]
-      return [answer(held.id, "Random UUID (version 4)", 95)]
+      if (!held.id) return [{ title: ctx.t("genGeneratingUuid"), subtitle: ctx.t("genRandomUuid"), score: 40, copy: "" }]
+      return [answer(held.id, ctx.t("genRandomUuid"), 95)]
     }
 
     if (Object.prototype.hasOwnProperty.call(HASHES, word)) {
-      if (!text) return [{ title: "Type the text to hash after \"" + word + " \"", subtitle: HASHES[word][0], score: 40, copy: "" }]
-      return [answer(HASHES[word][1](utf8Encode(text)), HASHES[word][0] + " of " + shown(text), 95)]
+      if (!text) return [{ title: ctx.t("genTypeToHash", { word: word }), subtitle: HASHES[word][0], score: 40, copy: "" }]
+      return [answer(HASHES[word][1](utf8Encode(text)), ctx.t("genHashOf", { algo: HASHES[word][0], shown: shown(text) }), 95)]
     }
 
     if (word === "base64" || word === "b64") {
-      if (!text) return [{ title: "Type the text after \"" + word + " \"", subtitle: "Base64 encodes it, or decodes base64", score: 40, copy: "" }]
-      var out = [answer(base64Encode(utf8Encode(text)), "Base64 of " + shown(text), 95)]
+      if (!text) return [{ title: ctx.t("genTypeAfter", { word: word }), subtitle: ctx.t("genB64Sub"), score: 40, copy: "" }]
+      var out = [answer(base64Encode(utf8Encode(text)), ctx.t("genB64Of", { shown: shown(text) }), 95)]
       var bytes = /^[A-Za-z0-9+\/_=-]{4,}$/.test(text.trim()) ? base64Decode(text) : null
       var decoded = bytes ? utf8Decode(bytes) : null
       // Text that decodes cleanly was most likely base64 to begin with.
-      if (printable(decoded)) out.unshift(answer(decoded, "Decoded from base64", 95.5))
+      if (printable(decoded)) out.unshift(answer(decoded, ctx.t("genDecodedB64"), 95.5))
       return out
     }
 
     if (word === "urlencode" || word === "urldecode") {
-      if (!text) return [{ title: "Type the text after \"" + word + " \"", subtitle: "URL encoding", score: 40, copy: "" }]
-      if (word === "urlencode") return [answer(encodeURIComponent(text), "URL-encoded " + shown(text), 95)]
-      try { return [answer(decodeURIComponent(text.replace(/\+/g, " ")), "URL-decoded " + shown(text), 95)] }
-      catch (e) { return [{ title: "Not valid URL encoding", subtitle: shown(text), score: 40, copy: "" }] }
+      if (!text) return [{ title: ctx.t("genTypeAfter", { word: word }), subtitle: ctx.t("genUrlSub"), score: 40, copy: "" }]
+      if (word === "urlencode") return [answer(encodeURIComponent(text), ctx.t("genUrlEncoded", { shown: shown(text) }), 95)]
+      try { return [answer(decodeURIComponent(text.replace(/\+/g, " ")), ctx.t("genUrlDecoded", { shown: shown(text) }), 95)] }
+      catch (e) { return [{ title: ctx.t("genUrlInvalid"), subtitle: shown(text), score: 40, copy: "" }] }
     }
     return []
   }

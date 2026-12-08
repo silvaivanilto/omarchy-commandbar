@@ -16,27 +16,32 @@ function megabytes(kib) {
 var provider = {
   id: "processes",
   name: "Processes",
+  nameKey: "processesName",
   icon: "󰅙",
-  commands: [
-    { title: "Kill a process", keywords: "kill quit process processes force end task manager", text: "Stop an app, or every process it started", complete: "kill " }
-  ],
-  help: [
-    { id: "kill", title: "Kill a process", about: "Quit an app, or every process it started. Type its name after kill",
-      examples: [{ q: "kill ", note: "Your processes, busiest first" },
-                 { q: "kill -9 ", note: "Force quit, for an app that hangs" }] }
-  ],
+  commands: function(ctx) {
+    return [
+      { title: ctx.t("processesCmdTitle"), keywords: ctx.t("processesCmdKw"), text: ctx.t("processesCmdText"), complete: "kill " }
+    ]
+  },
+  help: function(ctx) {
+    return [
+      { id: "kill", title: ctx.t("processesCmdTitle"), about: ctx.t("processesHelpAbout"),
+        examples: [{ q: "kill ", note: ctx.t("processesHelpNoteKill") },
+                   { q: "kill -9 ", note: ctx.t("processesHelpNoteForce") }] }
+    ]
+  },
   match: function(query, ctx) {
-    var m = query.match(/^\s*kill(?:\s+(-9|-KILL|--force))?(?:\s+(.*))?$/i)
+    var m = query.match(/^\s*(?:kill|matar|encerrar)(?:\s+(-9|-KILL|--force))?(?:\s+(.*))?$/i)
     if (!m) return []
     var force = !!m[1]
     var needle = (m[2] || "").trim().toLowerCase()
     if (ctx.requestProcesses) ctx.requestProcesses()
 
     var list = ctx.processes
-    if (!list) return [{ title: "Reading your processes…", subtitle: "Processes", score: 40, copy: "" }]
+    if (!list) return [{ title: ctx.t("processesReading"), subtitle: ctx.t("processesName"), score: 40, copy: "" }]
 
     var signal = force ? "-KILL" : "-TERM"
-    var verb = force ? "Force quit" : "Quit"
+    var verb = force ? ctx.t("processesForceQuit") : ctx.t("processesQuit")
     var hits = []
     for (var i = 0; i < list.length; i++) {
       var p = list[i]
@@ -44,7 +49,7 @@ var provider = {
       var r = !needle ? 1 : name === needle ? 3 : name.indexOf(needle) === 0 ? 2 : (name + " " + p.args.toLowerCase()).indexOf(needle) !== -1 ? 1 : 0
       if (r > 0) hits.push({ p: p, r: r })
     }
-    if (hits.length === 0) return [{ title: needle ? "No process matches \"" + needle + "\"" : "No processes found", subtitle: "Processes", score: 40, copy: "" }]
+    if (hits.length === 0) return [{ title: needle ? ctx.t("processesNoMatch", { q: needle }) : ctx.t("processesNone"), subtitle: ctx.t("processesName"), score: 40, copy: "" }]
     hits.sort(function(a, b) { return b.r - a.r || b.p.cpu - a.p.cpu || b.p.rss - a.p.rss })
 
     var out = []
@@ -57,8 +62,8 @@ var provider = {
         var rss = 0, pids = []
         for (var g = 0; g < group.length; g++) { rss += group[g].p.rss; pids.push(group[g].p.pid) }
         out.push({
-          title: verb + " all " + group.length + " \"" + hits[0].p.name + "\" processes",
-          subtitle: megabytes(rss) + " total · pids " + pids.slice(0, 6).join(", ") + (pids.length > 6 ? "…" : ""),
+          title: ctx.t("processesQuitAll", { verb: verb, count: group.length, name: hits[0].p.name }),
+          subtitle: ctx.t("processesTotal", { mem: megabytes(rss), pids: pids.slice(0, 6).join(", ") + (pids.length > 6 ? "…" : "") }),
           score: 97,
           copy: "",
           run: { kind: "run", target: "kill " + signal + " " + pids.join(" "), label: force ? "force quit" : "quit" }

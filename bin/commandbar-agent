@@ -21,8 +21,14 @@ if [[ ! $agent =~ ^[a-z0-9][a-z0-9._-]{0,31}$ ]]; then
 fi
 
 if omarchy-cmd-missing "$agent"; then
-  notify-send -a "Command Bar" "$agent isn't installed" \
-    "Run omarchy default agent $agent to install it again, or pick another agent"
+  lang_file="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/language"
+  if [[ -f "$lang_file" ]] && grep -qiE '^pt([-_]|$)' "$lang_file"; then
+    notify-send -a "Command Bar" "$agent não está instalado" \
+      "Execute omarchy default agent $agent para instalá-lo novamente, ou escolha outro agente"
+  else
+    notify-send -a "Command Bar" "$agent isn't installed" \
+      "Run omarchy default agent $agent to install it again, or pick another agent"
+  fi
   exit 1
 fi
 

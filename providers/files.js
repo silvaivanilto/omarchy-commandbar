@@ -68,19 +68,19 @@ function browse(path, folder, ctx) {
   var where = path.shown === "/" ? "/" : path.shown.replace(/\/$/, "")
   if (!name && path.dir !== "/") {
     var self = path.dir.replace(/\/$/, "")
-    out.push({ icon: "󰝰", title: "Open " + where, subtitle: "In your file manager", group: "This folder",
+    out.push({ icon: "󰝰", title: ctx.t("filesOpenFolder", { where: where }), subtitle: ctx.t("filesInFileManager"), group: ctx.t("filesThisFolder"),
                score: 96, copy: self, run: { kind: "open", target: self, label: "open" } })
   }
   for (var j = 0; j < hits.length && out.length < BROWSE_LIMIT; j++) {
-    var r = row(hits[j].p, ctx.home, 95.9 - j * 0.01)
-    r.group = "In " + where
-    r.subtitle = hits[j].folder ? "Folder · Tab to go in" : ""
+    var r = row(hits[j].p, ctx.home, 95.9 - j * 0.01, ctx)
+    r.group = ctx.t("filesInFolder", { where: where })
+    r.subtitle = hits[j].folder ? ctx.t("filesFolderTab") : ""
     // Tab fills in the folder's path, so you keep typing inside it.
     if (hits[j].folder) r.complete = path.shown + hits[j].base + "/"
     out.push(r)
   }
   if (out.length === 0)
-    return [{ title: "Nothing in " + path.shown + " starts with \"" + path.name + "\"", subtitle: "Files", score: 40, copy: "" }]
+    return [{ title: ctx.t("filesNothingStarts", { shown: path.shown, name: path.name }), subtitle: ctx.t("filesName"), score: 40, copy: "" }]
   return out
 }
 
@@ -120,14 +120,14 @@ function iconFor(path) {
   return "󰈔"
 }
 
-function row(path, home, score) {
+function row(path, home, score, ctx) {
   var dir = path.replace(/\/$/, "").replace(/\/[^\/]*$/, "")
   if (home && (dir === home || dir.indexOf(home + "/") === 0)) dir = "~" + dir.slice(home.length)
   var folder = /\/$/.test(path)
   return {
     icon: iconFor(path),
     title: baseName(path),
-    subtitle: dir + (folder ? " · folder" : ""),
+    subtitle: dir + (folder ? ctx.t("filesFolderSuffix") : ""),
     score: score,
     copy: path.replace(/(.)\/$/, "$1"),
     run: { kind: "open", target: path.replace(/(.)\/$/, "$1"), label: "open" }
@@ -137,35 +137,40 @@ function row(path, home, score) {
 var provider = {
   id: "files",
   name: "Files",
+  nameKey: "filesName",
   icon: "󰈞",
-  commands: [
-    { title: "Search files", keywords: "file files find document folder search open", text: "Type . then part of a file name", complete: "." },
-    { title: "Browse files", keywords: "file files folder browse path home directory", text: "Type ~/ and go folder by folder with Tab", complete: "~/" }
-  ],
-  help: [
-    { id: "files", title: "Files", about: "A dot and a name searches your home folder; ~/ browses it folder by folder",
-      examples: [{ q: ".", note: "Search by name" },
-                 { q: ".pdf", hint: "Files and folders with pdf in the name" },
-                 { q: ". screenshot png", hint: "Every word has to be in the name" },
-                 { q: "f notes", hint: "f and a space works too" },
-                 { q: "~/", note: "Browse your home folder. Tab goes into a folder" },
-                 { q: "~/Downloads/", note: "What's in Downloads, folders first" },
-                 { q: "/etc/", note: "Any folder, from the top" }] }
-  ],
+  commands: function(ctx) {
+    return [
+      { title: ctx.t("filesCmdSearchTitle"), keywords: ctx.t("filesCmdSearchKw"), text: ctx.t("filesCmdSearchText"), complete: "." },
+      { title: ctx.t("filesCmdBrowseTitle"), keywords: ctx.t("filesCmdBrowseKw"), text: ctx.t("filesCmdBrowseText"), complete: "~/" }
+    ]
+  },
+  help: function(ctx) {
+    return [
+      { id: "files", title: ctx.t("filesName"), about: ctx.t("filesHelpAbout"),
+        examples: [{ q: ".", note: ctx.t("filesHelpNoteSearch") },
+                   { q: ".pdf", hint: ctx.t("filesHelpHintPdf") },
+                   { q: ". screenshot png", hint: ctx.t("filesHelpHintWords") },
+                   { q: "f notes", hint: ctx.t("filesHelpHintF") },
+                   { q: "~/", note: ctx.t("filesHelpNoteHome") },
+                   { q: "~/Downloads/", note: ctx.t("filesHelpNoteDownloads") },
+                   { q: "/etc/", note: ctx.t("filesHelpNoteRoot") }] }
+    ]
+  },
   match: function(query, ctx) {
     var path = ctx.home ? pathOf(query, ctx.home) : null
     if (path) {
       if (ctx.requestFolder) ctx.requestFolder(path.dir)
       var folder = ctx.folder
-      if (!folder || folder.dir !== path.dir) return [{ title: "Reading " + path.shown + "…", subtitle: "Files", score: 40, copy: "" }]
-      if (folder.missing) return [{ title: "No folder " + path.shown, subtitle: "Files", score: 40, copy: "" }]
-      if (folder.failed) return [{ title: "Couldn't read " + path.shown, subtitle: "Files", score: 40, copy: "" }]
+      if (!folder || folder.dir !== path.dir) return [{ title: ctx.t("filesReading", { shown: path.shown }), subtitle: ctx.t("filesName"), score: 40, copy: "" }]
+      if (folder.missing) return [{ title: ctx.t("filesNoFolder", { shown: path.shown }), subtitle: ctx.t("filesName"), score: 40, copy: "" }]
+      if (folder.failed) return [{ title: ctx.t("filesCouldntRead", { shown: path.shown }), subtitle: ctx.t("filesName"), score: 40, copy: "" }]
       return browse(path, folder, ctx)
     }
 
     var needle = needleOf(query, ctx)
     if (needle === null) return []
-    if (needle.length < 2) return [{ title: "Type part of a file name", subtitle: ".pdf, .notes, .screenshot png", score: 40, copy: "" }]
+    if (needle.length < 2) return [{ title: ctx.t("filesTypePart"), subtitle: ".pdf, .notes, .screenshot png", score: 40, copy: "" }]
     if (ctx.requestFiles) ctx.requestFiles(needle)
 
     var found = ctx.files
@@ -189,13 +194,13 @@ var provider = {
     var list = hidden.concat(found ? found.list.filter(has) : [])
     var done = !!found && found.query === needle
     if (list.length === 0)
-      return [{ title: done ? "No file matches \"" + needle + "\"" : "Searching…", subtitle: "Files in your home folder", score: 40, copy: "" }]
+      return [{ title: done ? ctx.t("filesNoMatch", { needle: needle }) : ctx.t("filesSearching"), subtitle: ctx.t("filesInHome"), score: 40, copy: "" }]
 
     var ext = /^\s*\.\S/.test(query)
     var ranked = list.map(function(p) {
       return { p: p, r: rank(baseName(p), qw[0], ext), depth: p.split("/").length }
     })
     ranked.sort(function(a, b) { return b.r - a.r || a.depth - b.depth || a.p.length - b.p.length || (a.p < b.p ? -1 : 1) })
-    return ranked.slice(0, LIMIT).map(function(x, n) { return row(x.p, ctx.home, 96 - n * 0.01) })
+    return ranked.slice(0, LIMIT).map(function(x, n) { return row(x.p, ctx.home, 96 - n * 0.01, ctx) })
   }
 }

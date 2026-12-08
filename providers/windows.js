@@ -41,15 +41,15 @@ function describe(win, apps) {
   }
 }
 
-function where(win) {
+function where(win, ctx) {
   var ws = String(win.workspace || "")
-  return ws.indexOf("special") === 0 ? "scratchpad" : "workspace " + ws
+  return ws.indexOf("special") === 0 ? ctx.t("windowsScratchpad") : ctx.t("windowsWorkspace", { ws: ws })
 }
 
-function row(win, d, score) {
+function row(win, d, score, ctx) {
   return {
     title: win.title || d.name,
-    subtitle: d.name + " · " + where(win),
+    subtitle: d.name + " · " + where(win, ctx),
     image: d.app ? d.app.icon : "",
     icon: "󰖯",
     score: score,
@@ -61,15 +61,20 @@ function row(win, d, score) {
 var provider = {
   id: "windows",
   name: "Windows",
+  nameKey: "windowsName",
   icon: "󰖯",
-  commands: [
-    { title: "Switch window", keywords: "window windows switch focus open alt tab", text: "Go to an open window", complete: "w " }
-  ],
-  help: [
-    { id: "windows", title: "Switch window", about: "Type an app or a window title. w and a space lists them all",
-      examples: [{ q: "w ", note: "Every other open window, most recent first" },
-                 { q: "w term", hint: "Only your terminal windows" }] }
-  ],
+  commands: function(ctx) {
+    return [
+      { title: ctx.t("windowsCmdTitle"), keywords: ctx.t("windowsCmdKw"), text: ctx.t("windowsCmdText"), complete: "w " }
+    ]
+  },
+  help: function(ctx) {
+    return [
+      { id: "windows", title: ctx.t("windowsCmdTitle"), about: ctx.t("windowsHelpAbout"),
+        examples: [{ q: "w ", note: ctx.t("windowsHelpNoteAll") },
+                   { q: "w term", hint: ctx.t("windowsHelpHintTerm") }] }
+    ]
+  },
   match: function(query, ctx) {
     if (ctx.filesOn && Files.isPath(query)) return []   // a path being browsed
     var list = (ctx.windows || []).filter(function(w) {
@@ -90,8 +95,8 @@ var provider = {
         if (!q || Apps.rank(d.matchable, q, qw) > 0 || Apps.prefixesAll(qw, Apps.words(list[i].title))) picked.push({ w: list[i], d: d })
       }
       picked.sort(function(a, b) { return a.w.focus - b.w.focus })
-      if (picked.length === 0) return [{ title: q ? "No window matches \"" + q + "\"" : "No other windows open", subtitle: "Windows", score: 40, copy: "" }]
-      return picked.slice(0, LIMIT).map(function(p, n) { return row(p.w, p.d, 97 - n * 0.01) })
+      if (picked.length === 0) return [{ title: q ? ctx.t("windowsNoMatch", { q: q }) : ctx.t("windowsNoOther"), subtitle: ctx.t("windowsName"), score: 40, copy: "" }]
+      return picked.slice(0, LIMIT).map(function(p, n) { return row(p.w, p.d, 97 - n * 0.01, ctx) })
     }
 
     if (!q || qw.length === 0) return []
@@ -106,7 +111,7 @@ var provider = {
       if (r >= 72) score = 70 + r * 0.2 + 0.7
       // Named by its title ("netflix", "inventory"): below app-name prefixes.
       else if (q.length >= 3 && Apps.prefixesAll(qw, Apps.words(win.title))) score = 84
-      if (score > 0) out.push(row(win, info, score - win.focus * 0.001))
+      if (score > 0) out.push(row(win, info, score - win.focus * 0.001, ctx))
     }
     out.sort(function(a, b) { return b.score - a.score })
     return out.slice(0, LIMIT)

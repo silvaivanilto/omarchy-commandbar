@@ -13,12 +13,12 @@ function shellQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
 function takesQuery(cmd) { return /\{q\}/.test(cmd.open || cmd.run || "") }
 
 // What a row will do, said plainly: the site it opens or the command it runs.
-function describe(target) {
+function describe(target, ctx) {
   if (target.kind === "open") {
     var host = String(target.target).match(/^[a-z]+:\/\/(?:www\.)?([^\/?#]+)/i)
-    return "Opens " + (host ? host[1] : target.target)
+    return ctx.t("commandsOpens", { target: host ? host[1] : target.target })
   }
-  return "Runs " + target.target
+  return ctx.t("commandsRuns", { target: target.target })
 }
 
 function build(cmd, q) {
@@ -30,6 +30,7 @@ function build(cmd, q) {
 var provider = {
   id: "commands",
   name: "Commands",
+  nameKey: "commandsName",
   icon: "󰘳",
   // One help topic listing every configured keyword and what it does.
   help: function(ctx) {
@@ -39,11 +40,11 @@ var provider = {
       var cmd = list[i]
       if (!cmd || !cmd.keyword || !(cmd.open || cmd.run)) continue
       var kw = String(cmd.keyword)
-      var what = describe(build(cmd, "{q}"))
+      var what = describe(build(cmd, "{q}"), ctx)
       examples.push({ q: takesQuery(cmd) ? kw + " " : kw, note: (cmd.title || kw) + ". " + what.replace(/%7Bq%7D|'\{q\}'/g, "…") })
     }
     if (examples.length === 0) return []
-    return [{ id: "keywords", title: "Keywords", icon: "󰌌", about: "Your shortcuts, set in commandbar.json", examples: examples }]
+    return [{ id: "keywords", title: ctx.t("commandsKeywordsTitle"), icon: "󰌌", about: ctx.t("commandsKeywordsAbout"), examples: examples }]
   },
   // Searchable by keyword and title: "goo" finds Search Google, "lo" finds Lock screen.
   commands: function(ctx) {
@@ -56,7 +57,7 @@ var provider = {
       out.push({
         title: cmd.title || kw,
         keywords: kw + " " + (cmd.keywords || ""),
-        text: "Keyword \"" + kw + "\"",
+        text: ctx.t("commandsKeywordLabel", { kw: kw }),
         icon: cmd.icon || (cmd.open ? "󰖟" : "󰘳"),
         complete: takesQuery(cmd) ? kw + " " : "",
         run: takesQuery(cmd) ? null : build(cmd, "")
@@ -83,14 +84,14 @@ var provider = {
       if (word === kw) {
         if (takesQuery(cmd)) {
           if (!rest) {
-            out.push({ title: title + "…", subtitle: "Type your search after \"" + kw + " \"", score: 95, icon: icon, copy: "" })
+            out.push({ title: title + "…", subtitle: ctx.t("commandsTypeAfter", { kw: kw }), score: 95, icon: icon, copy: "" })
           } else {
             var withQuery = build(cmd, rest)
-            out.push({ title: title + ": " + rest, subtitle: describe(withQuery), score: 98, icon: icon, copy: rest, run: withQuery })
+            out.push({ title: title + ": " + rest, subtitle: describe(withQuery, ctx), score: 98, icon: icon, copy: rest, run: withQuery })
           }
         } else if (!rest) {
           var plain = build(cmd, "")
-          out.push({ title: title, subtitle: describe(plain), score: 98, icon: icon, copy: "", run: plain })
+          out.push({ title: title, subtitle: describe(plain, ctx), score: 98, icon: icon, copy: "", run: plain })
         }
       }
     }

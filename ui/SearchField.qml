@@ -9,6 +9,28 @@ Item {
   id: field
   required property var bar
   property alias input: textInput
+  property int deadPending: 0
+
+  readonly property var deadChars: ({
+    [Qt.Key_Dead_Grave]: "`",
+    [Qt.Key_Dead_Acute]: "'",
+    [Qt.Key_Dead_Circumflex]: "^",
+    [Qt.Key_Dead_Tilde]: "~",
+    [Qt.Key_Dead_Diaeresis]: "\""
+  })
+
+  readonly property var deadMap: ({
+    [Qt.Key_Dead_Grave]: { a: "à", A: "À", e: "è", E: "È", i: "ì", I: "Ì", o: "ò", O: "Ò", u: "ù", U: "Ù" },
+    [Qt.Key_Dead_Acute]: { a: "á", A: "Á", e: "é", E: "É", i: "í", I: "Í", o: "ó", O: "Ó", u: "ú", U: "Ú", c: "ç", C: "Ç" },
+    [Qt.Key_Dead_Circumflex]: { a: "â", A: "Â", e: "ê", E: "Ê", i: "î", I: "Î", o: "ô", O: "Ô", u: "û", U: "Û" },
+    [Qt.Key_Dead_Tilde]: { a: "ã", A: "Ã", o: "õ", O: "Õ", n: "ñ", N: "Ñ" },
+    [Qt.Key_Dead_Diaeresis]: { a: "ä", A: "Ä", e: "ë", E: "Ë", i: "ï", I: "Ï", o: "ö", O: "Ö", u: "ü", U: "Ü" }
+  })
+
+  function insertAtCursor(str) {
+    if (textInput.selectedText) textInput.remove(textInput.selectionStart, textInput.selectionEnd)
+    textInput.insert(textInput.cursorPosition, str)
+  }
 
   height: bar.inputHeight
 
@@ -70,7 +92,8 @@ Item {
       anchors.fill: parent
       verticalAlignment: Text.AlignVCenter
       visible: !textInput.text
-      text: "Search apps and windows, or type a sum"
+      textFormat: Text.PlainText
+      text: field.bar.t("searchPlaceholder")
       color: field.bar.foreground
       opacity: 0.4
       font: textInput.font
@@ -90,6 +113,33 @@ Item {
     Keys.priority: Keys.BeforeItem
     Keys.onPressed: function(event) {
       var bar = field.bar
+      if (field.deadChars[event.key]) {
+        field.deadPending = event.key
+        event.accepted = true
+        return
+      }
+      if (field.deadPending !== 0) {
+        if (event.key === Qt.Key_Shift || event.key === Qt.Key_Control || event.key === Qt.Key_Alt
+            || event.key === Qt.Key_Meta || event.key === Qt.Key_AltGr) return
+        var pending = field.deadPending
+        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Backspace || event.key === Qt.Key_Return
+            || event.key === Qt.Key_Enter || event.key === Qt.Key_Tab || event.key === Qt.Key_Delete) {
+          field.deadPending = 0
+        } else if (event.key === Qt.Key_Space) {
+          field.deadPending = 0
+          field.insertAtCursor(field.deadChars[pending] || "")
+          event.accepted = true
+          return
+        } else if (event.text && event.text.length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+          field.deadPending = 0
+          var table = field.deadMap[pending]
+          field.insertAtCursor((table && table[event.text]) || ((field.deadChars[pending] || "") + event.text))
+          event.accepted = true
+          return
+        } else {
+          field.deadPending = 0
+        }
+      }
       if (event.matches(StandardKey.Paste)) {
         field.paste(false); event.accepted = true
       } else if (event.key === Qt.Key_Escape) {
@@ -168,7 +218,8 @@ Item {
     Keycap { label: "?"; anchors.verticalCenter: parent.verticalCenter; foreground: field.bar.foreground; fontFamily: field.bar.fontFamily; rounded: field.bar.cornerRadius > 0 }
     Text {
       anchors.verticalCenter: parent.verticalCenter
-      text: "for help"
+      textFormat: Text.PlainText
+      text: field.bar.t("forHelp")
       color: field.bar.foreground
       opacity: 0.45
       font.family: field.bar.fontFamily

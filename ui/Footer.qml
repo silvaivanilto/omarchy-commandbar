@@ -29,7 +29,7 @@ Item {
     Text {
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
-      text: footer.row ? (footer.row.help ? "Help" : (footer.row.group || footer.row.providerName || "")) : ""
+      text: footer.row ? (footer.row.help ? footer.bar.t("helpLabel") : (footer.row.group || footer.row.providerName || "")) : ""
       color: footer.bar.foreground
       opacity: 0.5
       font.family: footer.bar.fontFamily
@@ -47,7 +47,8 @@ Item {
     Text {
       visible: footer.bar.inHelpTopic
       anchors.verticalCenter: parent.verticalCenter
-      text: "Back"
+      textFormat: Text.PlainText
+      text: footer.bar.t("back")
       color: footer.bar.foreground
       opacity: 0.55
       font.family: footer.bar.fontFamily
@@ -59,7 +60,8 @@ Item {
     Text {
       visible: footer.canComplete
       anchors.verticalCenter: parent.verticalCenter
-      text: "Fill in"
+      textFormat: Text.PlainText
+      text: footer.bar.t("fillIn")
       color: footer.bar.foreground
       opacity: 0.55
       font.family: footer.bar.fontFamily

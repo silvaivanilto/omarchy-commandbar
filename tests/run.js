@@ -287,7 +287,7 @@ console.log((out === "it's; rm -rf ~" ? "ok  " : "FAIL") + "  shell quoting → 
   const helper = (agent, prompt) => {
     for (const f of ["launched", "picked", "notified"]) fs.rmSync(dir + "/" + f, { force: true })
     if (agent === null) fs.rmSync(dir + "/agent", { force: true }); else fs.writeFileSync(dir + "/agent", agent + "\n")
-    const r = spawnSync(P + "bin/commandbar-agent", [prompt], { env: Object.assign({}, process.env, { PATH: dir + ":" + process.env.PATH, STUBS: dir }) })
+    const r = spawnSync(P + "bin/commandbar-agent", [prompt], { env: Object.assign({}, process.env, { PATH: dir + ":" + process.env.PATH, STUBS: dir, XDG_CONFIG_HOME: dir }) })
     const read = f => fs.existsSync(dir + "/" + f) ? fs.readFileSync(dir + "/" + f, "utf8").replace(/\n$/, "").split("\n") : null
     return { status: r.status, launched: read("launched"), picked: read("picked"), notified: read("notified") }
   }
@@ -639,5 +639,52 @@ c.commit()`, db, title, url])
   check("an unusable cache folder still lists bookmarks", (r => r.status === 0 && JSON.parse(r.stdout).bookmarks.length === 5)(run("brave-browser.desktop")))
   check("nothing written to the plugin folder", !fs.existsSync(P + "bin/__pycache__"))
   fs.rmSync(home, { recursive: true, force: true }) }
+
+// pt-BR support
+{ const I18n = load(P + "lib/i18n.js")
+  const ptCfg = Engine.deepMerge(defaults, {
+    language: "pt-BR",
+    currency: { home: "BRL", favorites: ["USD", "EUR"] },
+    time: { home: "America/Sao_Paulo", zones: ["UTC", "Asia/Tokyo"] }
+  })
+  const ptRates = { rates: { USD: 1, BRL: 5.5, EUR: 0.9 }, updated: 1790000000, stale: false }
+  const ptZones = Object.assign({}, zones, { "America/Sao_Paulo": { offset: -180, abbr: "BRT" } })
+  const ptCheck = (name, ok) => { if (!ok) fails++; console.log((ok ? "ok  " : "FAIL") + "  pt-BR: " + name) }
+  const pq = query => Engine.run(query, ptCfg, {
+    rates: ptRates, zones: ptZones, now, ratesStatus: "", emojis, processes, apps, windows: openWindows, launches,
+    lang: "pt-BR"
+  })
+
+  ptCheck("I18n.resolve auto + pt-BR", I18n.resolve("auto", "pt-BR") === "pt-BR" && I18n.resolve("auto", "en_US") === "en" && I18n.resolve("en", "pt-BR") === "en")
+  ptCheck("math: 15% de 200", pq("15% de 200")[0].title === "30")
+  ptCheck("currency: 100 usd para brl", pq("100 usd para brl")[0].title === "550 BRL" && /cotações de/.test(pq("100 usd para brl")[0].subtitle))
+  ptCheck("currency: R$50 -> USD", pq("R$50")[0].title === "9.09 USD")
+  ptCheck("currency: 50 reais para usd", pq("50 reais para usd")[0].title === "9.09 USD")
+  ptCheck("units: 5 km para mi", pq("5 km para mi")[0].title === "3.1069 mi" && /Comprimento/.test(pq("5 km para mi")[0].subtitle))
+  ptCheck("units: 2 xicaras em ml", pq("2 xicaras em ml")[0].title === "473.1765 mL")
+  ptCheck("units: 10 libras para kg", pq("10 libras para kg")[0].title === "4.5359 kg")
+  ptCheck("time: hora", /Sao Paulo/.test(pq("hora")[0].title))
+  ptCheck("time: hora em toquio", /Tokyo/.test(pq("hora em toquio")[0].title) && /\(\+1 dia\)/.test(pq("hora em toquio")[0].title))
+  ptCheck("time: 15h para nova york", pq("15h para nova york")[0].title === "14:00 New York")
+  ptCheck("dates: dias ate natal", /^93 dias/.test(pq("dias ate natal")[0].title))
+  ptCheck("dates: hoje + 45 dias", pq("hoje + 45 dias")[0].title === "Sáb, 7 Nov 2026")
+  ptCheck("dates: proxima sexta", pq("proxima sexta")[0].title === "Sex, 25 Set 2026" && pq("proxima sexta")[0].subtitle === "em 2 dias")
+  ptCheck("dates: 25 de dez", pq("25 de dez")[0].title === "Sex, 25 Dez 2026")
+  ptCheck("dates: em 2 semanas", pq("em 2 semanas")[0].title === "Qua, 7 Out 2026")
+  ptCheck("dates: 10 dias atras", pq("10 dias atras")[0].title === "Dom, 13 Set 2026")
+  ptCheck("dates: de 01/01/2026 ate 23/09/2026", /^265 dias/.test(pq("de 01/01/2026 ate 23/09/2026")[0].title))
+  ptCheck("processes: matar node", pq("matar node")[0].title === "Encerrar node")
+  ptCheck("processes: kill -9 node", pq("kill -9 node")[0].title === "Forçar saída node")
+  ptCheck("mode chips in pt-BR", Engine.mode("?units", ptCfg).label === "Ajuda · Unidades"
+    && Engine.mode("kill ", ptCfg).label === "Processos"
+    && Engine.mode("w ", ptCfg).label === "Janelas"
+    && Engine.mode("~/", ptCfg).label === "Arquivos"
+    && Engine.mode("b ", ptCfg).label === "Favoritos"
+    && Engine.mode("ai ", ptCfg).label === "Agente")
+  ptCheck("help & commands in pt-BR", pq("?")[0].title === "Abrir um aplicativo" && pq("calculadora").some(r => r.title === "Calculadora")
+    && pq("relogio").some(r => r.title === "Relógio mundial"))
+  ptCheck("actionLabel in pt-BR", I18n.actionLabel("pt-BR", "open") === "Abrir" && I18n.actionLabel("pt-BR", "copy") === "Copiar"
+    && I18n.actionLabel("pt-BR", "force quit") === "Forçar saída")
+}
 
 console.log(fails ? fails + " FAILED" : "all passed"); process.exit(fails ? 1 : 0)

@@ -62,7 +62,7 @@ function tokenize(src) {
       var word = ""
       while (i < src.length && /[a-z0-9π]/i.test(src[i])) word += src[i++]
       word = word.toLowerCase()
-      if (word === "mod" || word === "of") tokens.push({ t: "op", v: word })
+      if (word === "mod" || word === "of" || word === "de") tokens.push({ t: "op", v: word === "de" ? "of" : word })
       else if (FUNCTIONS[word]) tokens.push({ t: "fn", v: word })
       else if (CONSTANTS[word] !== undefined) tokens.push({ t: "const", v: word })
       else throw "unknown word"
@@ -224,20 +224,26 @@ function evaluate(src) {
 var provider = {
   id: "math",
   name: "Calculator",
+  nameKey: "mathName",
   icon: "󰃬",
-  commands: [
-    { title: "Calculator", keywords: "calculate calc math maths sum arithmetic", text: "Sums, percentages, powers, sqrt, pi", complete: "12*8 + 15%", select: true }
-  ],
-  help: [
-    { id: "calc", title: "Calculator", about: "Sums, percentages, powers, sqrt and pi",
-      examples: ["12*8 + 15%", "sqrt(2) * pi", "15% of 200", "5!"] }
-  ],
+  commands: function(ctx) {
+    return [
+      { title: ctx.t("mathName"), keywords: ctx.t("mathCmdKw"), text: ctx.t("mathCmdText"), complete: "12*8 + 15%", select: true }
+    ]
+  },
+  help: function(ctx) {
+    var ex = ctx.lang === "pt-BR" ? "15% de 200" : "15% of 200"
+    return [
+      { id: "calc", title: ctx.t("mathHelpTitle"), about: ctx.t("mathHelpAbout"),
+        examples: ["12*8 + 15%", "sqrt(2) * pi", ex, "5!"] }
+    ]
+  },
   match: function(query, ctx) {
     var text = query.replace(/=\s*$/, "")
     var r = evaluate(text)
     if (!r || r.trivial) return []
     if (!isFinite(r.value)) {
-      return [{ title: r.value > 0 ? "∞" : (r.value < 0 ? "-∞" : "undefined"), subtitle: "Calculator", score: 60, copy: String(r.value) }]
+      return [{ title: r.value > 0 ? "∞" : (r.value < 0 ? "-∞" : ctx.t("mathUndefined")), subtitle: ctx.t("mathName"), score: 60, copy: String(r.value) }]
     }
     var precision = (ctx.settings && ctx.settings.precision) || 10
     var rounded = Number(r.value.toPrecision(precision))

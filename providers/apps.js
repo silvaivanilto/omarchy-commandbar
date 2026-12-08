@@ -1,6 +1,7 @@
 .pragma library
 .import "files.js" as Files
 .import "bookmarks.js" as Bookmarks
+.import "../lib/i18n.js" as I18n
 
 // Launch installed applications. CommandBar.qml keeps a snapshot of the
 // visible desktop entries in ctx.apps:
@@ -17,9 +18,7 @@ var ACTIONS = 3
 
 // "VSCodium" → ["vs", "codium"], "org.gnome.Nautilus" → ["org", "gnome", "nautilus"]
 function words(text) {
-  return String(text || "")
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .toLowerCase()
+  return I18n.fold(String(text || "").replace(/([a-z0-9])([A-Z])/g, "$1 $2"))
     .split(/[^a-z0-9]+/)
     .filter(function(w) { return w.length > 0 })
 }
@@ -59,11 +58,14 @@ function habit(count) {
 var provider = {
   id: "apps",
   name: "Apps",
+  nameKey: "appsName",
   icon: "󰀻",
-  help: [
-    { id: "apps", title: "Open an app", about: "Type part of an app's name, or what it does. Add an action after the name, like new window",
-      examples: ["browser", "term", "files"] }
-  ],
+  help: function(ctx) {
+    return [
+      { id: "apps", title: ctx.t("appsHelpTitle"), about: ctx.t("appsHelpAbout"),
+        examples: ["browser", "term", "files"] }
+    ]
+  },
   match: function(query, ctx) {
     if (/^\s*w\s/i.test(query)) return []   // "w …" is the windows-only mode
     if (Bookmarks.isMode(query, ctx)) return []   // "b …" is the bookmarks-only mode
@@ -130,7 +132,7 @@ var provider = {
       // like keyword commands (98), kill rows (96) and time lookups (92).
       out.push({
         title: hit.app.name,
-        subtitle: hit.app.generic || hit.app.comment || "Application",
+        subtitle: hit.app.generic || hit.app.comment || ctx.t("appsApplication"),
         image: hit.app.icon,
         score: 70 + hit.r * 0.2 + hit.h * 0.2 - n * 0.01,
         copy: "",

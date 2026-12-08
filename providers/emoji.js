@@ -33,23 +33,28 @@ function rank(keywords, needle) {
 var provider = {
   id: "emoji",
   name: "Emoji",
+  nameKey: "emojiName",
   icon: "󰞅",
-  commands: [
-    { title: "Search emoji", keywords: "emoji emojis emoticon smiley", text: "Type : then a word", complete: ":" },
-    { title: "Search symbols", keywords: "symbol symbols unicode character arrow degree dash copyright", text: "Arrows, maths, currency signs, keyboard keys", complete: ":" }
-  ],
-  help: [
-    { id: "emoji", title: "Emoji and symbols", about: "A colon and a word. Enter types it into your app and copies it",
-      examples: [{ q: ":", note: "Start an emoji or symbol search" }, ":fire", "emoji party", ":arrow", ":degree", ":em dash"] }
-  ],
+  commands: function(ctx) {
+    return [
+      { title: ctx.t("emojiCmdTitle"), keywords: ctx.t("emojiCmdKw"), text: ctx.t("emojiCmdText"), complete: ":" },
+      { title: ctx.t("emojiSymCmdTitle"), keywords: ctx.t("emojiSymCmdKw"), text: ctx.t("emojiSymCmdText"), complete: ":" }
+    ]
+  },
+  help: function(ctx) {
+    return [
+      { id: "emoji", title: ctx.t("emojiHelpTitle"), about: ctx.t("emojiHelpAbout"),
+        examples: [{ q: ":", note: ctx.t("emojiHelpNoteStart") }, ":fire", "emoji party", ":arrow", ":degree", ":em dash"] }
+    ]
+  },
   match: function(query, ctx) {
     var m = query.match(/^\s*(?::|emoji\s+|emoji$)\s*(.*)$/i)
     if (!m) return []
     var needle = m[1].trim().toLowerCase()
     var list = ctx.emojis || []
     // The symbols are built in, so they're searched while emoji still load.
-    var loading = list.length === 0 ? [{ title: "Loading emoji…", subtitle: "Emoji", score: 40, copy: "" }] : []
-    if (!needle) return loading.length ? loading : [{ title: "Type a word after the colon", subtitle: ":fire, :thumbs up, :party", score: 40, copy: "" }]
+    var loading = list.length === 0 ? [{ title: ctx.t("emojiLoading"), subtitle: ctx.t("emojiName"), score: 40, copy: "" }] : []
+    if (!needle) return loading.length ? loading : [{ title: ctx.t("emojiTypeAfterColon"), subtitle: ":fire, :thumbs up, :party", score: 40, copy: "" }]
 
     var paste = !(ctx.settings && ctx.settings.onEnter === "copy")
     var emoji = search(list, "e", needle), symbols = search(Symbols.all, "s", needle)
@@ -59,7 +64,7 @@ var provider = {
       if (symbols[0].r > emoji[0].r) symbols = symbols.slice(0, SHARED)
       else emoji = emoji.slice(0, SHARED)
     }
-    return rows(emoji, "Emoji", paste).concat(rows(symbols, "Symbols", paste), loading)
+    return rows(emoji, ctx.t("emojiName"), paste).concat(rows(symbols, ctx.t("emojiSymbolsGroup"), paste), loading)
   }
 }
 

@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
 import "../lib/Hotkey.js" as Hotkey
+import "../lib/i18n.js" as I18n
 
 // The bar binds its own hotkey in the running Hyprland (hyprctl eval), so
 // installing the plugin is enough: no config file is edited. Hyprland drops
@@ -12,6 +13,7 @@ import "../lib/Hotkey.js" as Hotkey
 Item {
   id: binding
   property var config: ({})
+  property string lang: "en"
   // Set once both config files have reported in, so a user's own "hotkey"
   // is used from the start.
   property bool ready: false
@@ -36,8 +38,8 @@ Item {
     if (p.conflict && binding.warnedConflict !== hotkey) {
       binding.warnedConflict = hotkey
       console.warn("commandbar: " + hotkey + " is already used by \"" + p.conflict + "\"; not binding it")
-      Quickshell.execDetached(["notify-send", "-a", "Command Bar", "Command Bar has no hotkey",
-        hotkey + " already opens \"" + p.conflict + "\". Set a different \"hotkey\" in ~/.config/omarchy/extensions/commandbar.json."])
+      Quickshell.execDetached(["notify-send", "-a", "Command Bar", I18n.t(binding.lang, "hotkeyConflictTitle"),
+        I18n.t(binding.lang, "hotkeyConflictBody", { hotkey: hotkey, conflict: p.conflict })])
     }
     if (!evalProc.running) binding.runQueued()
   }

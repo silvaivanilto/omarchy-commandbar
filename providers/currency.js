@@ -6,28 +6,34 @@
 //
 //   100 usd to lkr · 100usd in eur · $50 · €20 to inr · 50 eur · usd lkr · 12*50 usd
 
-var SYMBOLS = { "$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "රු": "LKR", "₩": "KRW", "₽": "RUB", "₺": "TRY", "฿": "THB", "₱": "PHP", "₫": "VND", "₪": "ILS" }
+var SYMBOLS = { "$": "USD", "R$": "BRL", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "රු": "LKR", "₩": "KRW", "₽": "RUB", "₺": "TRY", "฿": "THB", "₱": "PHP", "₫": "VND", "₪": "ILS" }
 
 var NAMES = {
-  dollar: "USD", dollars: "USD", bucks: "USD", euro: "EUR", euros: "EUR",
-  pound: "GBP", pounds: "GBP", quid: "GBP", yen: "JPY", yuan: "CNY", rmb: "CNY",
+  dollar: "USD", dollars: "USD", bucks: "USD", dolar: "USD", dolares: "USD", "dólar": "USD", "dólares": "USD",
+  euro: "EUR", euros: "EUR",
+  real: "BRL", reais: "BRL",
+  pound: "GBP", pounds: "GBP", quid: "GBP", libra: "GBP", libras: "GBP",
+  yen: "JPY", iene: "JPY", ienes: "JPY",
+  yuan: "CNY", rmb: "CNY",
   rs: "RUPEE", rupee: "RUPEE", rupees: "RUPEE", dirham: "AED", dirhams: "AED",
-  ringgit: "MYR", baht: "THB", won: "KRW", franc: "CHF", francs: "CHF"
+  ringgit: "MYR", baht: "THB", won: "KRW", franc: "CHF", francs: "CHF", franco: "CHF", francos: "CHF"
 }
 
 // Used before the first rates download so the parser still recognises codes.
-var COMMON = ["USD", "EUR", "GBP", "JPY", "CNY", "INR", "LKR", "AUD", "CAD", "CHF", "SGD", "AED", "SAR", "MYR", "THB", "KRW", "NZD", "HKD", "SEK", "NOK", "DKK", "PKR", "BDT", "NPR", "MVR", "QAR", "KWD", "OMR", "BHD"]
+var COMMON = ["USD", "EUR", "BRL", "GBP", "JPY", "CNY", "INR", "LKR", "AUD", "CAD", "CHF", "SGD", "AED", "SAR", "MYR", "THB", "KRW", "NZD", "HKD", "SEK", "NOK", "DKK", "PKR", "BDT", "NPR", "MVR", "QAR", "KWD", "OMR", "BHD"]
 
 // "rupee"/"rs" mean your home currency when it's a rupee, else INR.
 var RUPEES = ["INR", "LKR", "PKR", "NPR", "MUR", "SCR"]
 var homeCurrency = "USD"
 
-var TARGET_SEP = /\s+(?:to|in|into|as|->|=>|=)\s*$/
+var TARGET_SEP = /\s+(?:to|in|into|as|para|em|->|=>|=)\s*$/
 
 function knownCode(word, rates) {
   if (!word) return null
-  var w = word.toLowerCase()
+  var upSym = word.toUpperCase()
+  if (SYMBOLS[upSym]) return SYMBOLS[upSym]
   if (SYMBOLS[word]) return SYMBOLS[word]
+  var w = word.toLowerCase()
   if (NAMES[w] === "RUPEE") return RUPEES.indexOf(homeCurrency) !== -1 ? homeCurrency : "INR"
   if (NAMES[w]) return NAMES[w]
   var up = word.toUpperCase()
@@ -41,8 +47,8 @@ function knownCode(word, rates) {
 // Returns { code, rest } or null.
 function takeCurrency(text, fromEnd, rates) {
   var m
-  if (fromEnd) m = text.match(/^(.*?)\s*([A-Za-z]{2,8}|[$€£¥₹₩₽₺฿₱₫₪]|රු)$/)
-  else m = text.match(/^([A-Za-z]{2,8}(?![A-Za-z])|[$€£¥₹₩₽₺฿₱₫₪]|රු)\s*(.*)$/)
+  if (fromEnd) m = text.match(/^(.*?)\s*([A-Za-zÀ-ÿ]{2,9}|[Rr]\$|[$€£¥₹₩₽₺฿₱₫₪]|රු)$/)
+  else m = text.match(/^([A-Za-zÀ-ÿ]{2,9}(?![A-Za-zÀ-ÿ])|[Rr]\$|[$€£¥₹₩₽₺฿₱₫₪]|රු)\s*(.*)$/)
   if (!m) return null
   var word = fromEnd ? m[2] : m[1]
   var rest = fromEnd ? m[1] : m[2]
@@ -98,16 +104,21 @@ function convert(amount, from, to, rates) {
 var provider = {
   id: "currency",
   name: "Currency",
+  nameKey: "currencyName",
   icon: "󰁰",
   commands: function(ctx) {
     var home = String((ctx.settings && ctx.settings.home) || "USD").toLowerCase()
-    var example = home === "usd" ? "100 eur to usd" : "100 usd to " + home
-    return [{ title: "Convert currency", keywords: "currency exchange rate rates money forex fx", text: "Daily rates, saved for offline use", complete: example, select: true }]
+    var sep = ctx.lang === "pt-BR" ? " para " : " to "
+    var example = home === "usd" ? "100 eur" + sep + "usd" : "100 usd" + sep + home
+    return [{ title: ctx.t("currencyCmdTitle"), keywords: ctx.t("currencyCmdKw"), text: ctx.t("currencyCmdText"), complete: example, select: true }]
   },
-  help: [
-    { id: "currency", title: "Currency", about: "Daily exchange rates, saved for offline use",
-      examples: ["100 usd to eur", "$50", "50 eur"] }
-  ],
+  help: function(ctx) {
+    var ex = ctx.lang === "pt-BR" ? ["100 usd para brl", "$50", "50 eur"] : ["100 usd to eur", "$50", "50 eur"]
+    return [
+      { id: "currency", title: ctx.t("currencyName"), about: ctx.t("currencyHelpAbout"),
+        examples: ex }
+    ]
+  },
   match: function(query, ctx) {
     var settings = ctx.settings || {}
     homeCurrency = String(settings.home || "USD").toUpperCase()
@@ -120,7 +131,7 @@ var provider = {
     if (ctx.requestRates) ctx.requestRates()
 
     if (!rates) {
-      return [{ title: "Fetching exchange rates…", subtitle: ctx.ratesStatus || "No saved rates yet", score: 40, copy: "" }]
+      return [{ title: ctx.t("currencyFetching"), subtitle: ctx.ratesStatus || ctx.t("currencyNoRates"), score: 40, copy: "" }]
     }
 
     var targets = []
@@ -134,8 +145,8 @@ var provider = {
       }
     }
 
-    var asOf = data.updated ? "rates as of " + ctx.formatDate(data.updated) : ""
-    if (data.stale) asOf += " (stale)"
+    var asOf = data.updated ? ctx.t("currencyRatesAsOf", { date: ctx.formatDate(data.updated) }) : ""
+    if (data.stale) asOf += ctx.t("currencyStale")
 
     var out = []
     for (var j = 0; j < targets.length; j++) {

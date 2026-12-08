@@ -5,6 +5,7 @@ import QtQuick
 import qs.Commons
 import qs.Ui
 import "lib/Engine.js" as Engine
+import "lib/i18n.js" as I18n
 import "services"
 import "ui"
 
@@ -30,6 +31,9 @@ Item {
   property var defaultConfig: ({})
   property var userConfig: ({})
   readonly property var config: Engine.deepMerge(defaultConfig, userConfig)
+  property string systemLanguage: ""
+  readonly property string lang: I18n.resolve(root.config.language, root.systemLanguage || Qt.locale().name)
+  function t(key, vars) { return I18n.t(root.lang, key, vars) }
 
   property var emojis: []           // Omarchy's emojis.json: [{ e, k }]
 
@@ -137,6 +141,7 @@ Item {
 
   function recompute() {
     root.results = Engine.run(input.text, root.config, {
+      lang: root.lang,
       rates: rates.latest,
       ratesStatus: rates.status,
       zones: zones.offsets,
@@ -159,7 +164,7 @@ Item {
       uuid: uuids.next,
       requestUuid: uuids.request
     })
-    root.mode = Engine.mode(input.text, root.config)
+    root.mode = Engine.mode(input.text, root.config, root.lang)
     if (root.selectedIndex >= root.rows.length) root.selectedIndex = Math.max(0, root.rows.length - 1)
     if (root.rows.length > 0) list.positionViewAtIndex(root.selectedIndex, ListView.Contain)
   }
@@ -225,12 +230,12 @@ Item {
   // What Enter does to a row, for the footer: "Open", "Switch", "Copy"…
   function actionLabel(row) {
     if (!row) return ""
-    if (row.actionLabel) return row.actionLabel
+    if (row.actionLabel) return I18n.actionLabel(root.lang, row.actionLabel)
     var label = ""
     if (row.run) label = row.run.label || (row.run.kind === "open" ? "open" : "run")
     else if (row.complete && !row.copy) label = "try it"
     else if (row.copy) label = "copy"
-    return label ? label.charAt(0).toUpperCase() + label.slice(1) : ""
+    return I18n.actionLabel(root.lang, label)
   }
 
   // Tab fills the query in when that's something other than what Enter does.
@@ -256,7 +261,7 @@ Item {
   // ---------------------------------------------------------------- services
 
   CacheFiles { id: cacheFiles; helper: root.pluginDir + "/bin/commandbar-cache" }
-  HotkeyBinding { id: hotkey; config: root.config; ready: root.configsLoaded }
+  HotkeyBinding { id: hotkey; config: root.config; ready: root.configsLoaded; lang: root.lang }
   Rates { id: rates; cache: cacheFiles; onUpdated: root.refresh() }
   Zones { id: zones; config: root.config; onUpdated: root.refresh() }
   Agent { id: agent; onUpdated: root.refresh() }
@@ -276,6 +281,15 @@ Item {
   function configLoaded() {
     root.configLoads++
     if (root.configLoads >= 2) root.configsLoaded = true
+  }
+
+  FileView {
+    path: root.home + "/.config/omarchy/language"
+    watchChanges: true
+    printErrors: false
+    onLoaded: root.systemLanguage = String(text() || "").trim()
+    onLoadFailed: root.systemLanguage = ""
+    onFileChanged: reload()
   }
 
   FileView {
@@ -413,7 +427,7 @@ Item {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
-            text: "Nothing matches \"" + input.text.trim() + "\""
+            text: root.t("noMatches", { q: input.text.trim() })
             color: root.foreground
             opacity: 0.8
             font.family: root.fontFamily
@@ -424,7 +438,8 @@ Item {
           Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "Type ? to see what the bar understands"
+            textFormat: Text.PlainText
+            text: root.t("typeHelpHint")
             color: root.foreground
             opacity: 0.45
             font.family: root.fontFamily

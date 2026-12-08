@@ -11,38 +11,38 @@
 // [dimension, factor to the dimension's base unit, display name, aliases...]
 // Bases: m, kg, l, m², m/s, byte, s. Temperatures are handled separately.
 var UNITS = [
-  ["length", 1e3, "km", "km", "kilometer", "kilometers", "kilometre", "kilometres"],
-  ["length", 1, "m", "m", "meter", "meters", "metre", "metres"],
-  ["length", 0.01, "cm", "cm", "centimeter", "centimeters", "centimetre", "centimetres"],
-  ["length", 0.001, "mm", "mm", "millimeter", "millimeters", "millimetre", "millimetres"],
-  ["length", 1609.344, "mi", "mi", "mile", "miles"],
-  ["length", 0.9144, "yd", "yd", "yard", "yards"],
-  ["length", 0.3048, "ft", "ft", "foot", "feet", "'"],
-  ["length", 0.0254, "in", "in", "inch", "inches", "\""],
-  ["length", 1852, "nmi", "nmi", "nautical mile", "nautical miles"],
+  ["length", 1e3, "km", "km", "kilometer", "kilometers", "kilometre", "kilometres", "quilometro", "quilometros", "quilômetro", "quilômetros"],
+  ["length", 1, "m", "m", "meter", "meters", "metre", "metres", "metro", "metros"],
+  ["length", 0.01, "cm", "cm", "centimeter", "centimeters", "centimetre", "centimetres", "centimetro", "centimetros", "centímetro", "centímetros"],
+  ["length", 0.001, "mm", "mm", "millimeter", "millimeters", "millimetre", "millimetres", "milimetro", "milimetros", "milímetro", "milímetros"],
+  ["length", 1609.344, "mi", "mi", "mile", "miles", "milha", "milhas"],
+  ["length", 0.9144, "yd", "yd", "yard", "yards", "jarda", "jardas"],
+  ["length", 0.3048, "ft", "ft", "foot", "feet", "pe", "pes", "pé", "pés", "'"],
+  ["length", 0.0254, "in", "in", "inch", "inches", "polegada", "polegadas", "\""],
+  ["length", 1852, "nmi", "nmi", "nautical mile", "nautical miles", "milha nautica", "milhas nauticas"],
 
-  ["mass", 1000, "t", "t", "tonne", "tonnes", "metric ton", "metric tons"],
-  ["mass", 1, "kg", "kg", "kilo", "kilos", "kilogram", "kilograms", "kgs"],
-  ["mass", 0.001, "g", "g", "gram", "grams", "gm"],
-  ["mass", 1e-6, "mg", "mg", "milligram", "milligrams"],
-  ["mass", 0.45359237, "lb", "lb", "lbs", "pound", "pounds"],
-  ["mass", 0.028349523125, "oz", "oz", "ounce", "ounces"],
+  ["mass", 1000, "t", "t", "tonne", "tonnes", "metric ton", "metric tons", "tonelada", "toneladas"],
+  ["mass", 1, "kg", "kg", "kilo", "kilos", "kilogram", "kilograms", "kgs", "quilo", "quilos", "quilograma", "quilogramas"],
+  ["mass", 0.001, "g", "g", "gram", "grams", "gm", "grama", "gramas"],
+  ["mass", 1e-6, "mg", "mg", "milligram", "milligrams", "miligrama", "miligramas"],
+  ["mass", 0.45359237, "lb", "lb", "lbs", "pound", "pounds", "libra", "libras"],
+  ["mass", 0.028349523125, "oz", "oz", "ounce", "ounces", "onca", "oncas", "onça", "onças"],
   ["mass", 6.35029318, "st", "st", "stone", "stones"],
 
-  ["volume", 1, "L", "l", "liter", "liters", "litre", "litres", "ltr"],
-  ["volume", 0.001, "mL", "ml", "milliliter", "milliliters", "millilitre", "millilitres"],
-  ["volume", 3.785411784, "gal", "gal", "gallon", "gallons", "us gal"],
+  ["volume", 1, "L", "l", "liter", "liters", "litre", "litres", "ltr", "litro", "litros"],
+  ["volume", 0.001, "mL", "ml", "milliliter", "milliliters", "millilitre", "millilitres", "mililitro", "mililitros"],
+  ["volume", 3.785411784, "gal", "gal", "gallon", "gallons", "us gal", "galao", "galoes", "galão", "galões"],
   ["volume", 4.54609, "imp gal", "imp gal", "imperial gallon", "imperial gallons", "uk gal"],
   ["volume", 0.946352946, "qt", "qt", "quart", "quarts"],
   ["volume", 0.473176473, "pt", "pt", "pint", "pints"],
-  ["volume", 0.2365882365, "cup", "cup", "cups"],
+  ["volume", 0.2365882365, "cup", "cup", "cups", "xicara", "xicaras", "xícara", "xícaras"],
   ["volume", 0.0295735295625, "fl oz", "fl oz", "floz", "fluid ounce", "fluid ounces"],
-  ["volume", 0.01478676478125, "tbsp", "tbsp", "tablespoon", "tablespoons"],
-  ["volume", 0.00492892159375, "tsp", "tsp", "teaspoon", "teaspoons"],
+  ["volume", 0.01478676478125, "tbsp", "tbsp", "tablespoon", "tablespoons", "colher de sopa", "colheres de sopa"],
+  ["volume", 0.00492892159375, "tsp", "tsp", "teaspoon", "teaspoons", "colher de cha", "colheres de cha", "colher de chá", "colheres de chá"],
 
-  ["area", 1e6, "km²", "km2", "km²", "sq km", "square kilometer", "square kilometers", "square kilometre", "square kilometres"],
-  ["area", 1, "m²", "m2", "m²", "sq m", "square meter", "square meters", "square metre", "square metres"],
-  ["area", 0.09290304, "ft²", "ft2", "ft²", "sq ft", "sqft", "square foot", "square feet"],
+  ["area", 1e6, "km²", "km2", "km²", "sq km", "square kilometer", "square kilometers", "square kilometre", "square kilometres", "quilometro quadrado", "quilometros quadrados"],
+  ["area", 1, "m²", "m2", "m²", "sq m", "square meter", "square meters", "square metre", "square metres", "metro quadrado", "metros quadrados"],
+  ["area", 0.09290304, "ft²", "ft2", "ft²", "sq ft", "sqft", "square foot", "square feet", "pe quadrado", "pes quadrados"],
   ["area", 1e4, "ha", "ha", "hectare", "hectares"],
   ["area", 4046.8564224, "acre", "acre", "acres", "ac"],
   ["area", 2589988.110336, "mi²", "mi2", "mi²", "sq mi", "square mile", "square miles"],
@@ -50,7 +50,7 @@ var UNITS = [
   ["speed", 1 / 3.6, "km/h", "km/h", "kmh", "kph", "kmph"],
   ["speed", 0.44704, "mph", "mph", "mi/h"],
   ["speed", 1, "m/s", "m/s", "mps"],
-  ["speed", 1852 / 3600, "kn", "kn", "knot", "knots", "kt"],
+  ["speed", 1852 / 3600, "kn", "kn", "knot", "knots", "kt", "no", "nos", "nó", "nós"],
 
   ["data", 1, "B", "b", "byte", "bytes"],
   ["data", 1e3, "KB", "kb", "kilobyte", "kilobytes"],
@@ -62,11 +62,11 @@ var UNITS = [
   ["data", 1073741824, "GiB", "gib", "gibibyte", "gibibytes"],
   ["data", 1099511627776, "TiB", "tib", "tebibyte", "tebibytes"],
 
-  ["duration", 1, "s", "s", "sec", "secs", "second", "seconds"],
-  ["duration", 60, "min", "min", "mins", "minute", "minutes"],
-  ["duration", 3600, "h", "h", "hr", "hrs", "hour", "hours"],
-  ["duration", 86400, "days", "d", "day", "days"],
-  ["duration", 604800, "weeks", "wk", "wks", "week", "weeks"]
+  ["duration", 1, "s", "s", "sec", "secs", "second", "seconds", "seg", "segs", "segundo", "segundos"],
+  ["duration", 60, "min", "min", "mins", "minute", "minutes", "minuto", "minutos"],
+  ["duration", 3600, "h", "h", "hr", "hrs", "hour", "hours", "hora", "horas"],
+  ["duration", 86400, "days", "d", "day", "days", "dia", "dias"],
+  ["duration", 604800, "weeks", "wk", "wks", "week", "weeks", "sem", "semana", "semanas"]
 ]
 
 var TEMPS = [
@@ -112,7 +112,7 @@ function index() {
 
 function unitFor(text) {
   index()
-  var key = String(text || "").trim().toLowerCase().replace(/\s+/g, " ").replace(/^degrees? /, "")
+  var key = String(text || "").trim().toLowerCase().replace(/\s+/g, " ").replace(/^(?:degrees?|graus?) /, "")
   return key ? byAlias[key] || null : null
 }
 
@@ -131,20 +131,20 @@ function round(n) {
 }
 
 var NUMBER = "(-?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|-?\\.\\d+)"
-var CONNECTOR = /\s+(?:to|in|into|as)\s+|\s*(?:->|→|=)\s*/g
+var CONNECTOR = /\s+(?:to|in|into|as|para|em)\s+|\s*(?:->|→|=)\s*/g
 
 function num(text) { return parseFloat(String(text).replace(/,/g, "")) }
 
 // "5 ft 11 in", "5'11\"", "6 lb 4 oz": two parts of one dimension.
 function parseAmount(text) {
   var t = text.trim()
-  var m = t.match(new RegExp("^" + NUMBER + "\\s*([a-z°'\"/²2 ]+?)\\s*" + NUMBER + "\\s*([a-z°'\"/²2 ]+)$", "i"))
+  var m = t.match(new RegExp("^" + NUMBER + "\\s*([a-zÀ-ÿ°'\"/²2 ]+?)\\s*" + NUMBER + "\\s*([a-zÀ-ÿ°'\"/²2 ]+)$", "i"))
   if (m) {
     var a = unitFor(m[2]), b = unitFor(m[4])
     if (a && b && a !== b && a.dim === b.dim && a.dim !== "temperature")
       return { value: num(m[1]) + convert(num(m[3]), b, a), unit: a, label: m[1] + " " + a.name + " " + m[3] + " " + b.name }
   }
-  m = t.match(new RegExp("^" + NUMBER + "\\s*([a-z°'\"/²2][a-z°'\"/²2 ]*)$", "i"))
+  m = t.match(new RegExp("^" + NUMBER + "\\s*([a-zÀ-ÿ°'\"/²2][a-zÀ-ÿ°'\"/²2 ]*)$", "i"))
   if (!m) return null
   var u = unitFor(m[2])
   return u ? { value: num(m[1]), unit: u, label: m[1] + " " + u.name } : null
@@ -172,14 +172,22 @@ function parse(query) {
 var provider = {
   id: "units",
   name: "Units",
+  nameKey: "unitsName",
   icon: "󰭍",
-  commands: [
-    { title: "Convert units", keywords: "unit units convert conversion length distance weight mass temperature volume speed area data", text: "km, lb, °F, cups, mph, GB and more", complete: "5 km to mi", select: true }
-  ],
-  help: [
-    { id: "units", title: "Units", about: "Length, weight, temperature, volume, speed, data and time",
-      examples: ["5 km to mi", "72f", "5 ft 11 in to cm", "2 cups in ml", "1 tb in gib"] }
-  ],
+  commands: function(ctx) {
+    var ex = ctx.lang === "pt-BR" ? "5 km para mi" : "5 km to mi"
+    return [
+      { title: ctx.t("unitsCmdTitle"), keywords: ctx.t("unitsCmdKw"), text: ctx.t("unitsCmdText"), complete: ex, select: true }
+    ]
+  },
+  help: function(ctx) {
+    var ex = ctx.lang === "pt-BR"
+      ? ["5 km para mi", "72f", "5 ft 11 in para cm", "2 xicaras em ml", "1 tb em gib"]
+      : ["5 km to mi", "72f", "5 ft 11 in to cm", "2 cups in ml", "1 tb in gib"]
+    return [
+      { id: "units", title: ctx.t("unitsName"), about: ctx.t("unitsHelpAbout"), examples: ex }
+    ]
+  },
   match: function(query, ctx) {
     var p = parse(query)
     if (!p) return []
@@ -190,7 +198,7 @@ var provider = {
       if (value === null || !isFinite(value)) continue
       out.push({
         title: ctx.format(value) + " " + to.name,
-        subtitle: p.amount.label + " → " + to.name + " · " + DIMENSION_NAMES[to.dim],
+        subtitle: p.amount.label + " → " + to.name + " · " + ctx.t("dim_" + to.dim),
         icon: DIMENSION_ICONS[to.dim],
         score: (p.explicit ? 90 : 86) - i * 0.1,
         copy: ctx.plain(value)
